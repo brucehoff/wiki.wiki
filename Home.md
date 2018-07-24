@@ -126,4 +126,4 @@ This fails with the message:
 cat: /var/lib/cwl/stgfb850f42-1c18-4135-a8f1-0af53de234b5/hello-world-input.txt: Is a directory
 ...
 ```
-What's going on here?  Well Toil sees the input file `/work/hello-world-input.txt` and wants to mount it to the Ubuntu container running the `cat` command, so it adds an option something like `-v /work/hello-world-input.txt:/path/to/input` to the Docker run command that it executes.  But this path does not exist on the host running the container and Docker instead creates an empty directory on the host.
+What's going on here?  Well Toil sees the input file `/work/hello-world-input.txt` and wants to mount it to the Ubuntu container running the `cat` command, so it adds an option something like `-v /work/hello-world-input.txt:/path/to/input` to the Docker run command that it executes.  But this path does not exist on the host running the container and Docker instead creates an empty directory on the host.  Instead of seeing the input file, the tool just sees an empty dir.
