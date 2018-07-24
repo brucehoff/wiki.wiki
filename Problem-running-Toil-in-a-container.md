@@ -1,3 +1,5 @@
+## Problem running Toil in a container (and solution)
+
 Here's a simple CWLTool that runs 'cat', i.e., it prints out the contents of a file to stdout.  The file is `hello-world.cwl`:
 ```
 #!/usr/bin/env cwl-runner
@@ -127,3 +129,14 @@ cat: /var/lib/cwl/stgfb850f42-1c18-4135-a8f1-0af53de234b5/hello-world-input.txt:
 ...
 ```
 What's going on here?  Well Toil sees the input file `/work/hello-world-input.txt` and wants to mount it to the Ubuntu container running the `cat` command, so it adds an option something like `-v /work/hello-world-input.txt:/path/to/input` to the Docker run command that it executes.  But this path does not exist on the host running the container and Docker instead creates an empty directory on the host.  Instead of seeing the input file, the tool just sees an empty dir.
+
+### Solution
+The core of the solution is to mount the working directory in the Toil container using exactly the same path as on the host as shown in the first `-v` option below.  (Thanks @stain for this suggestion!)  Of course we have to modify the Docker working directory (the `-w` option) accordingly.   Two last settings get us to a working solution:  (1) pass Toil the path as its working directory using the `--workDir` option; (2) include the `--noLinkImports` option.  Here's the working solution:
+
+```
+docker run -it --rm -v ${PATH_TO_CWL_FILES}:${PATH_TO_CWL_FILES} -w ${PATH_TO_CWL_FILES} \
+-v /var/run/docker.sock:/var/run/docker.sock \
+toil-and-docker toil-cwl-runner --defaultMemory 10M  --defaultDisk 1M --retryCount 0 --workDir ${PATH_TO_CWL_FILES} --noLinkImports \
+hello-world-in-container.cwl --infile hello-world-input.txt 
+
+```
